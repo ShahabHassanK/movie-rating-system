@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: movie-web-deployment
+  labels:
+    app: movie-rating-web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: movie-rating-web
+  template:
+    metadata:
+      labels:
+        app: movie-rating-web
+    spec:
+      containers:
+      - name: movie-rating-app
+        image: movie-rating-system:latest
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 5000
+        env:
+        - name: PORT
+          value: "5000"
+        - name: MONGO_URI
+          valueFrom:
+            configMapKeyRef:
+              name: movie-app-config
+              key: MONGO_URI
+        - name: JWT_SECRET
+          valueFrom:
+            configMapKeyRef:
+              name: movie-app-config
+              key: JWT_SECRET
+        - name: NODE_ENV
+          valueFrom:
+            configMapKeyRef:
+              name: movie-app-config
+              key: NODE_ENV
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 5000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 5000
+          initialDelaySeconds: 10
+          periodSeconds: 5
